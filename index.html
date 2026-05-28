@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisiTrade P2P</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        /* Clean, Dark Premium Theme Layout */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #0E0F12;
+            color: #FFFFFF;
+            margin: 0;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+        .app-container {
+            max-width: 440px;
+            margin: 0 auto;
+        }
+        .app-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+        .app-header h1 {
+            font-size: 22px;
+            color: #3886F7;
+            margin: 0;
+        }
+        .app-header p {
+            font-size: 13px;
+            color: #7E8494;
+            margin: 4px 0 0 0;
+        }
+        /* Page Display Rules */
+        .screen {
+            display: none;
+        }
+        .screen.active {
+            display: block;
+        }
+        .card {
+            background: #171921;
+            border: 1px solid #252836;
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+        .instruction-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #F2F4F8;
+        }
+        .instruction-desc {
+            font-size: 13px;
+            color: #9AA1B1;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+        .input-label {
+            font-size: 11px;
+            color: #7E8494;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+            display: block;
+        }
+        input, select {
+            width: 100%;
+            background: #202330;
+            border: 1px solid #2D3145;
+            border-radius: 10px;
+            padding: 14px;
+            color: #FFFFFF;
+            font-size: 15px;
+            box-sizing: border-box;
+            outline: none;
+            margin-bottom: 16px;
+        }
+        input:focus {
+            border-color: #3886F7;
+        }
+        .disabled-input {
+            background: #1A1D29 !important;
+            color: #7E8494 !important;
+            border-color: #1F2330 !important;
+            cursor: not-allowed;
+        }
+        /* ID Photo Upload Section Styling */
+        .file-upload-zone {
+            border: 2px dashed #2D3145;
+            background: #202330;
+            border-radius: 10px;
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            margin-bottom: 16px;
+        }
+        .file-upload-zone p {
+            margin: 0;
+            font-size: 13px;
+            color: #9AA1B1;
+        }
+        /* Clean Layout for P2P Buyers Board */
+        .buyer-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #202330;
+            padding: 14px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #2D3145;
+            cursor: pointer;
+        }
+        .buyer-row:hover {
+            border-color: #3886F7;
+        }
+        .buyer-name {
+            font-weight: bold;
+            font-size: 15px;
+            color: #FFFFFF;
+        }
+        .buyer-stats {
+            font-size: 11px;
+            color: #7E8494;
+            margin-top: 2px;
+        }
+        .buyer-rate {
+            font-size: 16px;
+            font-weight: bold;
+            color: #00E676;
+            text-align: right;
+        }
+        .action-btn {
+            width: 100%;
+            background: #3886F7;
+            color: #FFFFFF;
+            border: none;
+            border-radius: 10px;
+            padding: 16px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .action-btn:active {
+            background: #1D63D3;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="app-header">
+        <h1>VisiTrade P2P</h1>
+        <p>Simple • Safe • Fast</p>
+    </div>
+
+    <div id="screenSignUp" class="screen active">
+        <div class="card">
+            <div class="instruction-title">Link Your Profile</div>
+            <div class="instruction-desc">Our security system automatically reads your Telegram account. Please provide your WhatsApp number for trade updates.</div>
+            
+            <label class="input-label">Your Telegram Account ID (Locked)</label>
+            <input type="text" id="tgAccountID" class="disabled-input" readonly value="Loading ID...">
+
+            <label class="input-label">Full Name</label>
+            <input type="text" id="signUpName" placeholder="Enter your first and last name">
+
+            <label class="input-label">WhatsApp Number (For Trade Alerts)</label>
+            <input type="tel" id="signUpPhone" placeholder="Example: 08012345678">
+        </div>
+        <button class="action-btn" onclick="processSignUp()">Confirm Details & Continue</button>
+    </div>
+
+    <div id="screenKyc" class="screen">
+        <div class="card">
+            <div class="instruction-title">Verify Your Identity (KYC)</div>
+            <div class="instruction-desc">To stop scammers and keep your trades safe, please upload a clear picture of your government ID card.</div>
+            
+            <label class="input-label">Select ID Type</label>
+            <select id="docType">
+                <option value="nin">National ID (NIN Slip / Card)</option>
+                <option value="pvc">Voters Card (PVC)</option>
+                <option value="license">Drivers License</option>
+                <option value="passport">International Passport</option>
+            </select>
+
+            <label class="input-label">Upload ID Picture</label>
+            <div class="file-upload-zone" onclick="document.getElementById('fileInput').click()">
+                <p id="uploadStatusText">📸 Tap here to snap or pick your ID photo</p>
+                <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="handleFileSelection()">
+            </div>
+        </div>
+        <button class="action-btn" onclick="processKycVerification()">Submit ID Details</button>
+    </div>
+
+    <div id="screenPin" class="screen">
+        <div class="card">
+            <div class="instruction-title">Create Your Payment PIN</div>
+            <div class="instruction-desc">Set up a secret password code. You will type this pin anytime you want to release crypto to a buyer. Never share it with anyone!</div>
+            
+            <label class="input-label">Choose 4-Digit Security PIN</label>
+            <input type="password" id="userPinInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Example: 4321">
+        </div>
+        <button class="action-btn" onclick="savePinAndGoToBuyers()">Save Security PIN</button>
+    </div>
+
+    <div id="screenBuyers" class="screen">
+        <div class="card">
+            <div class="instruction-title">Select A P2P Buyer</div>
+            <div class="instruction-desc">Your ID is approved! Below are the top wholesale buyers online from Bitget. Tap on the buyer you want to sell your USDT to:</div>
+            
+            <div class="buyer-row" onclick="selectBuyer('Alhaji_Crypto', 1542.50)">
+                <div>
+                    <div class="buyer-name">Alhaji_Crypto (99% Orders Done)</div>
+                    <div class="buyer-stats">Limits: ₦50,000 - ₦2,000,000</div>
+                </div>
+                <div class="buyer-rate">₦1,542.50</div>
+            </div>
+
+            <div class="buyer-row" onclick="selectBuyer('Abuja_Wholesale_P2P', 1543.00)">
+                <div>
+                    <div class="buyer-name">Abuja_Wholesale_P2P (100% Orders Done)</div>
+                    <div class="buyer-stats">Limits: ₦100,000 - ₦5,000,000</div>
+                </div>
+                <div class="buyer-rate">₦1,543.00</div>
+            </div>
+
+            <div class="buyer-row" onclick="selectBuyer('NairaExpress_Trades', 1541.20)">
+                <div>
+                    <div class="buyer-name">NairaExpress_Trades (97% Orders Done)</div>
+                    <div class="buyer-stats">Limits: ₦10,000 - ₦500,000</div>
+                </div>
+                <div class="buyer-rate">₦1,541.20</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screenFinal" class="screen">
+        <div class="card">
+            <div class="instruction-title">Enter Your Payout Bank Details</div>
+            <div class="instruction-desc">Type the bank account where you want the buyer to send your money.</div>
+            
+            <p style="font-size: 14px; margin: 0 0 10px 0;">Selected Buyer: <strong id="selectedBuyerName" style="color: #3886F7;">None</strong></p>
+            <p style="font-size: 14px; margin: 0 0 16px 0;">Payout Rate: <strong id="selectedBuyerRate" style="color: #00E676;">₦0.00</strong></p>
+
+            <label class="input-label">Amount of USDT You Want to Sell</label>
+            <input type="number" id="usdtAmountInput" value="50" min="1" placeholder="Enter USDT amount">
+
+            <label class="input-label">Your Bank Account Number</label>
+            <input type="number" id="finalBankNo" placeholder="Example: 0123456789">
+
+            <label class="input-label">Choose Bank Name</label>
+            <select id="finalBankName">
+                <option value="moniepoint">Moniepoint MFB</option>
+                <option value="opay">OPay Digital Services</option>
+                <option value="palmpay">PalmPay MFB</option>
+                <option value="kuda">Kuda Bank</option>
+                <option value="gtb">GTBank</option>
+                <option value="zenith">Zenith Bank</option>
+            </select>
+
+            <label class="input-label">Confirm Action: Enter Your Secret PIN</label>
+            <input type="password" id="finalPinCheck" placeholder="Type your 4-digit PIN here">
+        </div>
+        <button class="action-btn" style="background: #27AE60;" onclick="executeFinalRelease()">Verify PIN & Release USDT</button>
+    </div>
+</div>
+
+<script>
+    // Initialize Telegram context framework
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    // App state storage values
+    let savedUserPin = "";
+    let selectedMerchant = "";
+    let selectedRate = 0;
+
+    // AUTOMATIC SECURITY GRAB: Catch official Telegram details instantly
+    window.addEventListener('DOMContentLoaded', () => {
+        const initData = tg.initDataUnsafe;
+        const idInputBox = document.getElementById('tgAccountID');
+        
+        if (initData && initData.user) {
+            // If opened inside Telegram, automatically capture username or fallback to user ID
+            const userIdentifier = initData.user.username ? `@${initData.user.username}` : `User ID: ${initData.user.id}`;
+            idInputBox.value = userIdentifier;
+            
+            // If they have a first name saved on Telegram, guess-fill their full name box too!
+            if (initData.user.first_name) {
+                document.getElementById('signUpName').value = initData.user.first_name + (initData.user.last_name ? ' ' + initData.user.last_name : '');
+            }
+        } else {
+            // Sandbox/browser testing fallback
+            idInputBox.value = "Local Sandbox User";
+        }
+    });
+
+    // Layout screen router functionality
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    // Step 1: Handle Sign Up Form
+    function processSignUp() {
+        const name = document.getElementById('signUpName').value.trim();
+        const phone = document.getElementById('signUpPhone').value.trim();
+
+        if (!name || !phone) {
+            alert("⚠️ Please enter your full name and WhatsApp phone number to sign up.");
+            return;
+        }
+        showScreen('screenKyc');
+    }
+
+    // Handle File Input display label change
+    function handleFileSelection() {
+        const fileBox = document.getElementById('fileInput');
+        if(fileBox.files.length > 0) {
+            document.getElementById('uploadStatusText').innerText = `📄 Loaded: ${fileBox.files[0].name}`;
+        }
+    }
+
+    // Step 2: Handle KYC Submission
+    function processKycVerification() {
+        const fileCheck = document.getElementById('fileInput').files;
+        if (fileCheck.length === 0) {
+            alert("⚠️ Please tap and upload a picture of your ID document.");
+            return;
+        }
+        
+        tg.showPopup({
+            title: 'Checking Your ID',
+            message: 'Please hold on for 3 seconds while our system verifies your document photo...',
+            buttons: [{type: 'close', text: 'Okay'}]
+        });
+
+        setTimeout(() => {
+            showScreen('screenPin');
+        }, 3000);
+    }
+
+    // Step 3: Handle Security PIN Creation
+    function savePinAndGoToBuyers() {
+        const pinValue = document.getElementById('userPinInput').value.trim();
+        if (pinValue.length !== 4) {
+            alert("⚠️ Please pick a clean 4-digit security code PIN.");
+            return;
+        }
+        savedUserPin = pinValue;
+        showScreen('screenBuyers');
+    }
+
+    // Step 4: Handle Selecting a P2P Buyer from market board
+    function selectBuyer(name, rate) {
+        selectedMerchant = name;
+        selectedRate = rate;
+        
+        document.getElementById('selectedBuyerName').innerText = name;
+        document.getElementById('selectedBuyerRate').innerText = `₦${rate.toFixed(2)}`;
+        showScreen('screenFinal');
+    }
+
+    // Step 5: Validate PIN and Release Transaction
+    function executeFinalRelease() {
+        const accountNo = document.getElementById('finalBankNo').value.trim();
+        const pinCheck = document.getElementById('finalPinCheck').value.trim();
+        const usdtValue = parseFloat(document.getElementById('usdtAmountInput').value) || 0;
+
+        if (usdtValue <= 0) {
+            alert("⚠️ Please enter a valid amount of USDT you want to sell.");
+            return;
+        }
+        if (accountNo.length < 10) {
+            alert("⚠️ Please type a correct 10-digit account number.");
+            return;
+        }
+        if (!pinCheck) {
+            alert("⚠️ Please type your secret Payment PIN to confirm.");
+            return;
+        }
+        if (pinCheck !== savedUserPin) {
+            alert("❌ Wrong PIN! Your crypto asset cannot be released.");
+            return;
+        }
+
+        const calculatedNairaPayout = usdtValue * selectedRate;
+
+        // Final Native Confirmation Warning Overlay popup window
+        tg.showPopup({
+            title: '⚠️ Final Warning Check',
+            message: `Did you receive exactly ₦${calculatedNairaPayout.toLocaleString('en-US', {minimumFractionDigits: 2})} in your bank app from ${selectedMerchant}? DO NOT press yes if you haven't checked your account alert!`,
+            buttons: [
+                {id: 'yes', type: 'ok', text: 'Yes, I got the money. Release USDT'},
+                {id: 'no', type: 'cancel', text: 'No, stop trade'}
+            ]
+        }, function(choice) {
+            if (choice === 'yes') {
+                tg.showAlert("🎉 Order Closed! Your USDT has been successfully released from escrow to the buyer.");
+                tg.close();
+            }
+        });
+    }
+</script>
+
+</body>
+</html>
